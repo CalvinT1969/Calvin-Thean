@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Wants to Be a Millionaire? — Investment Edition</title>
+<style>
+  :root {
+    --bg-deep: #0a0704;
+    --bg-panel: #14100a;
+    --gold-1: #fff4d6;
+    --gold-2: #ffd873;
+    --gold-3: #e8b94d;
+    --gold-4: #a9781f;
+    --gold-5: #6b4e14;
+    --green: #4caf50;
+    --red-dim: #7a2e2e;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: radial-gradient(ellipse at 50% -10%, #241b0a 0%, var(--bg-deep) 55%, #000 100%);
+    color: var(--gold-1);
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    overflow-x: hidden;
+  }
+
+  .stage {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(16px, 4vw, 48px);
+  }
+
+  /* Ambient shimmer */
+  .shimmer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,216,115,0.06), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(255,216,115,0.05), transparent 45%);
+    animation: drift 12s ease-in-out infinite alternate;
+    z-index: 0;
+  }
+  @keyframes drift {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: clamp(18px, 3vw, 32px);
+    z-index: 1;
+    position: relative;
+  }
+
+  .eyebrow {
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    color: var(--gold-4);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 4.5vw, 3.2rem);
+    margin: 0;
+    background: linear-gradient(180deg, #fff8e3 0%, var(--gold-2) 45%, var(--gold-4) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 40px rgba(255, 216, 115, 0.25);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  h1 .amp { font-style: italic; color: var(--gold-3); -webkit-text-fill-color: var(--gold-3); }
+
+  .subtitle {
+    margin-top: 8px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color: #d8c99a;
+    font-size: 0.95rem;
+    font-style: italic;
+  }
+
+  .hud {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.85rem;
+    color: var(--gold-3);
+    flex-wrap: wrap;
+    z-index: 1;
+  }
+  .hud .pill {
+    border: 1px solid var(--gold-5);
+    background: rgba(169, 120, 31, 0.08);
+    padding: 6px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+
+  .card {
+    width: min(760px, 94vw);
+    background: linear-gradient(160deg, #1c1509, #100b04 70%);
+    border: 1px solid var(--gold-4);
+    border-radius: 18px;
+    padding: clamp(20px, 4vw, 40px);
+    box-shadow:
+      0 0 0 1px rgba(255, 216, 115, 0.08),
+      0 20px 60px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.04);
+    position: relative;
+    z-index: 1;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 18px;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(255,216,115,0.5), transparent 30%, transparent 70%, rgba(255,216,115,0.3));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .qnum {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-4);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .question {
+    font-size: clamp(1.15rem, 2.6vw, 1.6rem);
+    line-height: 1.4;
+    text-align: center;
+    margin: 0 0 28px 0;
+    color: var(--gold-1);
+    min-height: 2.8em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) {
+    .options { grid-template-columns: 1fr; }
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 1px solid var(--gold-5);
+    border-radius: 10px;
+    background: linear-gradient(120deg, rgba(255,216,115,0.05), rgba(255,216,115,0.01));
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 1rem;
+    color: var(--gold-1);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option .tag {
+    font-weight: 700;
+    color: var(--gold-3);
+    border: 1px solid var(--gold-4);
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  .option.correct {
+    border-color: var(--green);
+    background: linear-gradient(120deg, rgba(76,175,80,0.22), rgba(76,175,80,0.06));
+    box-shadow: 0 0 24px rgba(76,175,80,0.25);
+  }
+  .option.correct .tag {
+    background: var(--green);
+    color: #06210a;
+    border-color: var(--green);
+  }
+
+  .option.dimmed {
+    opacity: 0.45;
+  }
+
+  .option.incorrect {
+    border-color: #e05555;
+    background: linear-gradient(120deg, rgba(224,85,85,0.22), rgba(224,85,85,0.06));
+    box-shadow: 0 0 24px rgba(224,85,85,0.2);
+  }
+  .option.incorrect .tag {
+    background: #e05555;
+    color: #2a0808;
+    border-color: #e05555;
+  }
+
+  .option.clickable {
+    cursor: pointer;
+  }
+  .option.clickable:hover {
+    border-color: var(--gold-2);
+    background: linear-gradient(120deg, rgba(255,216,115,0.12), rgba(255,216,115,0.03));
+    transform: translateY(-1px);
+  }
+
+  .feedback {
+    text-align: center;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 1rem;
+    margin-top: 18px;
+    min-height: 1.4em;
+  }
+  .feedback.correct-text { color: var(--green); }
+  .feedback.incorrect-text { color: #e05555; }
+
+  .end-card .big {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    margin-bottom: 6px;
+    background: linear-gradient(180deg, #fff8e3 0%, var(--gold-2) 45%, var(--gold-4) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .end-card .stat-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .end-card .stat {
+    text-align: center;
+  }
+  .end-card .stat .num {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold-2);
+    display: block;
+  }
+  .end-card .stat .label {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold-4);
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 30px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 13px 26px;
+    border-radius: 999px;
+    border: 1px solid var(--gold-3);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, var(--gold-2), var(--gold-4));
+    color: #241a05;
+    box-shadow: 0 6px 20px rgba(255, 216, 115, 0.25);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(255, 216, 115, 0.4); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--gold-3);
+    border-color: var(--gold-5);
+  }
+  .btn-secondary:hover { border-color: var(--gold-3); background: rgba(255,216,115,0.06); }
+
+  .btn-secondary:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  footer {
+    margin-top: 26px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.78rem;
+    color: var(--gold-5);
+    text-align: center;
+    z-index: 1;
+    max-width: 640px;
+  }
+
+  .glow-line {
+    width: 100%;
+    max-width: 300px;
+    height: 1px;
+    margin: 18px auto;
+    background: linear-gradient(90deg, transparent, var(--gold-4), transparent);
+  }
+
+  .end-screen {
+    text-align: center;
+  }
+  .end-screen .big {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    margin-bottom: 10px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shimmer"></div>
+
+<div class="stage">
+  <header>
+    <div class="eyebrow">LegalWorks Presents</div>
+    <h1>Who Wants to Be <span class="amp">a</span> Millionaire?</h1>
+    <div class="subtitle">The Investment Knowledge Edition</div>
+  </header>
+
+  <div class="hud">
+    <div class="pill" id="qCounter">Question 1</div>
+    <div class="pill">✅ Correct: <span id="correctCount">0</span> / 10</div>
+    <div class="pill">📝 Answered: <span id="answeredCount">0</span></div>
+  </div>
+
+  <div class="card" id="gameCard">
+    <div id="playArea">
+      <div class="qnum" id="qLabel">Question 01</div>
+      <div class="question" id="questionText">Loading question…</div>
+      <div class="options" id="optionsGrid"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="controls">
+        <button class="btn-secondary" id="shuffleBtn">🔀 Shuffle Deck</button>
+        <button class="btn-primary" id="nextBtn" disabled>Next Question →</button>
+      </div>
+    </div>
+
+    <div id="endArea" class="end-card" style="display:none;">
+      <div class="big">🏆 You've hit 10 correct!</div>
+      <div class="stat-row">
+        <div class="stat"><span class="num" id="finalAnswered">0</span><span class="label">Questions Answered</span></div>
+        <div class="stat"><span class="num">10</span><span class="label">Correct</span></div>
+        <div class="stat"><span class="num" id="finalPercent">0%</span><span class="label">Accuracy</span></div>
+      </div>
+      <div class="controls">
+        <button class="btn-primary" id="restartBtn">🔁 Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Click an answer to lock it in — the game will tell you right away if you've nailed it. Reach 10 correct answers to win the round. Good luck!
+  </footer>
+</div>
+
+<script>
+const questions = [
+  { q: "Which of these is generally considered the safest place to park your emergency fund?", options: ["A high-volatility tech stock", "A savings account or money market fund", "Cryptocurrency", "A leveraged futures contract"], correct: 1 },
+  { q: "What does 'diversification' mean in investing?", options: ["Putting all your money into one hot stock", "Spreading investments across different assets to reduce risk", "Only investing in gold", "Timing the market perfectly"], correct: 1 },
+  { q: "A REIT lets ordinary investors gain exposure to which asset class?", options: ["Cryptocurrency", "Real estate", "Fine art", "Foreign currency"], correct: 1 },
+  { q: "What is 'compound interest' best described as?", options: ["Interest paid only once", "Interest earned on both the principal and previously earned interest", "A penalty fee from the bank", "Interest that decreases over time"], correct: 1 },
+  { q: "Which investment is typically considered the most liquid?", options: ["A residential property", "Publicly listed stocks", "Private equity", "Fine wine collection"], correct: 1 },
+  { q: "What does 'ROI' stand for?", options: ["Rate of Inflation", "Return on Investment", "Risk of Insolvency", "Rate of Interest"], correct: 1 },
+  { q: "Bonds are generally considered which type of investment?", options: ["Ownership in a company", "A loan to a government or company", "A physical commodity", "A form of insurance"], correct: 1 },
+  { q: "What is a 'bull market'?", options: ["A market where prices are generally falling", "A market where prices are generally rising", "A market with no trading activity", "A market only for agricultural goods"], correct: 1 },
+  { q: "What is a 'bear market'?", options: ["A market where prices are generally rising", "A market with unusually high trading volume", "A market where prices are generally falling", "A market that only trades bonds"], correct: 2 },
+  { q: "Which of these best describes a 'blue-chip stock'?", options: ["A newly listed, highly speculative stock", "Shares in a large, well-established, financially sound company", "A stock that only pays dividends in cryptocurrency", "A stock traded exclusively over the counter"], correct: 1 },
+  { q: "What is the main purpose of an emergency fund before investing?", options: ["To chase higher returns", "To cover unexpected expenses without needing to sell investments", "To qualify for a mortgage", "To avoid paying income tax"], correct: 1 },
+  { q: "Unit trusts (mutual funds) work by doing what?", options: ["Pooling money from many investors to invest in a diversified portfolio", "Guaranteeing a fixed return regardless of market conditions", "Only investing in a single company's shares", "Requiring investors to manage the portfolio themselves"], correct: 0 },
+  { q: "What does 'asset allocation' refer to?", options: ["Choosing a single stock to invest in", "How you divide your portfolio among different asset classes", "The tax rate applied to your investments", "The broker you use to trade"], correct: 1 },
+  { q: "Which of these is an example of a 'growth' investment strategy?", options: ["Prioritising stable dividend income over capital appreciation", "Seeking companies expected to grow earnings faster than average", "Investing only in government bonds", "Holding only cash"], correct: 1 },
+  { q: "What is 'dividend income'?", options: ["Money borrowed against your portfolio", "A portion of a company's profits paid out to shareholders", "The fee a broker charges for a trade", "A tax refund on investment gains"], correct: 1 },
+  { q: "Which best describes 'dollar-cost averaging'?", options: ["Investing a lump sum only once at the market's lowest point", "Investing a fixed amount at regular intervals regardless of price", "Converting all investments into US dollars", "Averaging the price of a single trade over a day"], correct: 1 },
+  { q: "What is generally the relationship between risk and potential return?", options: ["Higher risk usually offers no additional potential return", "Higher risk is generally associated with higher potential return", "Lower risk always guarantees higher returns", "Risk and return are unrelated"], correct: 1 },
+  { q: "What is an 'index fund' designed to do?", options: ["Beat the market through active stock picking", "Track the performance of a specific market index", "Invest exclusively in real estate", "Guarantee a fixed annual return"], correct: 1 },
+  { q: "Which of these is considered an 'alternative asset class'?", options: ["Government bonds", "Publicly listed blue-chip stocks", "Private equity or venture capital", "Bank fixed deposits"], correct: 2 },
+  { q: "What is 'capital gain'?", options: ["The interest earned on a savings account", "The profit made from selling an asset for more than its purchase price", "A government subsidy for investors", "The annual fee charged by a fund manager"], correct: 1 },
+  { q: "What does 'liquidity' refer to in investing?", options: ["How easily an asset can be converted to cash without losing value", "The amount of debt a company carries", "The dividend yield of a stock", "The interest rate on a bond"], correct: 0 },
+  { q: "In real estate investing, what does 'rental yield' measure?", options: ["The total resale value of a property", "The income generated from rent relative to the property's value", "The property's age", "The size of the property in square feet"], correct: 1 },
+  { q: "Which of these best describes 'inflation risk' to investors?", options: ["The risk that a company goes bankrupt", "The risk that rising prices erode the purchasing power of returns", "The risk of currency counterfeiting", "The risk of a stock exchange closing"], correct: 1 },
+  { q: "What is a 'stock exchange'?", options: ["A private club for company executives", "A marketplace where shares of publicly listed companies are bought and sold", "A government tax office", "A type of insurance policy"], correct: 1 },
+  { q: "What best describes an 'exchange-traded fund' (ETF)?", options: ["A fund that trades on an exchange like a stock and tracks a basket of assets", "A fixed deposit account offered by banks", "A private, non-tradable investment contract", "A type of insurance-linked policy"], correct: 0 },
+  { q: "Which of these is a common characteristic of 'defensive' stocks?", options: ["They tend to be highly volatile during economic downturns", "They tend to provide stable earnings regardless of economic cycles", "They only exist in the technology sector", "They never pay dividends"], correct: 1 },
+  { q: "What is the primary purpose of a will and estate planning in relation to investments?", options: ["To increase investment returns", "To determine how your assets are distributed after your passing", "To avoid all forms of taxation permanently", "To guarantee a higher credit score"], correct: 1 },
+  { q: "What does 'volatility' describe in financial markets?", options: ["The steady, unchanging price of an asset", "The degree of variation in an asset's price over time", "The dividend policy of a company", "The physical location of a stock exchange"], correct: 1 },
+  { q: "Which of these best describes 'passive investing'?", options: ["Frequently buying and selling to beat the market", "Investing to track a market benchmark with minimal active management", "Investing only in physical commodities like gold", "Relying entirely on a single stock tip"], correct: 1 },
+  { q: "What is a 'unit price' in the context of a unit trust?", options: ["The value of a single unit or share of the fund", "The transaction fee charged per trade", "The tax rate applied to the fund", "The minimum age required to invest"], correct: 0 },
+  { q: "Which best describes the concept of 'opportunity cost' in investing?", options: ["The brokerage fee paid on every trade", "The potential benefit forgone by choosing one investment over another", "A penalty for early withdrawal", "The cost of financial advice"], correct: 1 },
+  { q: "What is a 'fixed deposit' generally known for?", options: ["High risk and high potential return", "A relatively low-risk, fixed-term deposit with a set interest rate", "Guaranteed exposure to the stock market", "Being the most liquid form of investment"], correct: 1 },
+  { q: "Which of these best describes 'portfolio rebalancing'?", options: ["Withdrawing all investments at once", "Periodically adjusting holdings to maintain a target asset allocation", "Switching entirely to cash during a downturn", "Only rebalancing once at retirement"], correct: 1 },
+  { q: "What is 'due diligence' in the context of investing?", options: ["Signing documents without reading them", "The careful research and verification done before making an investment decision", "A type of insurance premium", "A government-mandated waiting period"], correct: 1 },
+  { q: "Which best describes the general purpose of the CPF (or similar retirement schemes) in relation to investing?", options: ["To replace the need for personal investment entirely", "To serve as a structured, long-term savings vehicle that can complement personal investments", "To function purely as a tax on income", "To guarantee stock market returns"], correct: 1 }
+];
+
+const WIN_TARGET = 10;
+
+let deck = [...questions];
+let current = 0;
+let answered = false;
+let correctCount = 0;
+let answeredCount = 0;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Shuffles each question's option order (and tracks the new correct index)
+function shuffleOptions(questionList) {
+  return questionList.map(item => {
+    const indices = shuffle(item.options.map((_, i) => i));
+    const newOptions = indices.map(i => item.options[i]);
+    const newCorrect = indices.indexOf(item.correct);
+    return { q: item.q, options: newOptions, correct: newCorrect };
+  });
+}
+
+const questionText = document.getElementById('questionText');
+const optionsGrid = document.getElementById('optionsGrid');
+const qLabel = document.getElementById('qLabel');
+const qCounter = document.getElementById('qCounter');
+const nextBtn = document.getElementById('nextBtn');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const feedback = document.getElementById('feedback');
+const correctCountEl = document.getElementById('correctCount');
+const answeredCountEl = document.getElementById('answeredCount');
+const playArea = document.getElementById('playArea');
+const endArea = document.getElementById('endArea');
+const finalAnswered = document.getElementById('finalAnswered');
+const finalPercent = document.getElementById('finalPercent');
+const restartBtn = document.getElementById('restartBtn');
+
+function updateHud() {
+  correctCountEl.textContent = correctCount;
+  answeredCountEl.textContent = answeredCount;
+}
+
+function renderQuestion() {
+  answered = false;
+  nextBtn.disabled = true;
+  feedback.textContent = '';
+  feedback.className = 'feedback';
+
+  if (current >= deck.length) {
+    deck = deck.concat(shuffleOptions(shuffle(questions)));
+  }
+
+  const item = deck[current];
+  qLabel.textContent = `Question ${String(current + 1).padStart(2, '0')}`;
+  qCounter.textContent = `Question ${current + 1}`;
+  questionText.textContent = item.q;
+
+  optionsGrid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  item.options.forEach((opt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'option clickable';
+    div.dataset.idx = idx;
+    div.innerHTML = `<span class="tag">${letters[idx]}</span><span>${opt}</span>`;
+    div.addEventListener('click', () => selectAnswer(idx));
+    optionsGrid.appendChild(div);
+  });
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const item = deck[current];
+  const isCorrect = idx === item.correct;
+  answeredCount++;
+  if (isCorrect) correctCount++;
+  updateHud();
+
+  const opts = optionsGrid.querySelectorAll('.option');
+  opts.forEach((el, i) => {
+    el.classList.remove('clickable');
+    if (i === item.correct) {
+      el.classList.add('correct');
+    } else if (i === idx) {
+      el.classList.add('incorrect');
+    } else {
+      el.classList.add('dimmed');
+    }
+  });
+
+  if (isCorrect) {
+    feedback.textContent = "✅ Correct! Nicely done.";
+    feedback.classList.add('correct-text');
+  } else {
+    feedback.textContent = "❌ Not quite — the right answer is highlighted in green.";
+    feedback.classList.add('incorrect-text');
+  }
+
+  if (correctCount >= WIN_TARGET) {
+    setTimeout(showEndScreen, 900);
+  } else {
+    nextBtn.disabled = false;
+  }
+}
+
+function showEndScreen() {
+  playArea.style.display = 'none';
+  endArea.style.display = 'block';
+  finalAnswered.textContent = answeredCount;
+  const pct = Math.round((correctCount / answeredCount) * 100);
+  finalPercent.textContent = `${pct}%`;
+}
+
+function nextQuestion() {
+  current++;
+  renderQuestion();
+}
+
+function shuffleDeck() {
+  deck = shuffleOptions(shuffle(questions));
+  current = 0;
+  correctCount = 0;
+  answeredCount = 0;
+  updateHud();
+  playArea.style.display = 'block';
+  endArea.style.display = 'none';
+  renderQuestion();
+}
+
+function restartGame() {
+  shuffleDeck();
+}
+
+nextBtn.addEventListener('click', nextQuestion);
+shuffleBtn.addEventListener('click', shuffleDeck);
+restartBtn.addEventListener('click', restartGame);
+
+deck = shuffleOptions(shuffle(questions));
+updateHud();
+renderQuestion();
+</script>
+
+</body>
+</html>
